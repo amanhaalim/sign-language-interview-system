@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign Language Interview Assistant</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body>
+
+<!-- ─── Header ──────────────────────────────────────────────────────────────── -->
+<header class="app-header">
+  <div class="header-left">
+    <span class="logo-icon">🤟</span>
+    <div>
+      <h1>Sign Language Interview Assistant</h1>
+      <p class="subtitle">Full ASL A–Z · 0–9 · 36 interview signs — 100% offline</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-badges">
+      <span class="badge badge-loading" id="modelBadge">⏳ Loading…</span>
+      <span class="badge badge-loading" id="labelBadge">— signs</span>
+      <span class="badge badge-off"     id="speechBadge">🎙 Speech</span>
+      <span class="badge badge-off"     id="ttsBadge">🔊 TTS</span>
+    </div>
+    <button class="btn btn-ghost" onclick="showRef()">📋 Sign Ref</button>
+    <button class="btn btn-danger" onclick="clearAll()">🗑 Clear</button>
+  </div>
+</header>
+
+<!-- ─── App body ─────────────────────────────────────────────────────────────── -->
+<div class="app-body">
+
+  <!-- ══════════════════════════════════════════════════════
+       LEFT COLUMN — Camera (dominant)
+  ══════════════════════════════════════════════════════ -->
+  <div class="cam-column">
+
+    <!-- Camera panel label -->
+    <div class="col-label">
+      <span class="col-label-icon">📷</span>
+      <span class="col-label-text">Sign Language → Text &nbsp;<em>Candidate</em></span>
+    </div>
+
+    <!-- ── CAMERA FEED — full-size ──────────────────────────────────────────── -->
+    <div class="camera-wrapper" id="cameraWrapper">
+      <img id="videoFeed" src="/video_feed" alt="Webcam feed"
+           onerror="handleCameraError()"/>
+
+      <!-- Sign overlay pinned to bottom of camera -->
+      <div class="cam-overlay" id="camOverlay">
+        <div class="cam-sign-row">
+          <div class="cam-sign-text" id="camSignText">Waiting for sign…</div>
+          <div class="cam-conf-pill" id="camConfPill"></div>
+        </div>
+        <div class="cam-conf-bar-track">
+          <div class="cam-conf-bar-fill" id="confBarFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Camera error state -->
+      <div class="camera-error" id="cameraError" style="display:none;">
+        <div class="camera-error-inner">
+          <span class="camera-error-icon">⚠️</span>
+          <p>Camera not available</p>
+          <p class="hint">Check webcam connection and browser permissions.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Bottom strip: sign log + quick phrases ────────────────────────────── -->
+    <div class="cam-bottom-strip">
+
+      <!-- Sign log -->
+      <div class="sign-log-panel">
+        <div class="strip-header">
+          <span class="strip-title">🟢 Detected Signs</span>
+          <span class="badge-count" id="signCount">0</span>
+        </div>
+        <div class="sign-log-scroll" id="signLog">
+          <span class="log-empty-inline">No signs yet — show a hand gesture</span>
+        </div>
+      </div>
+
+      <!-- Quick speak buttons -->
+      <div class="quick-panel">
+        <div class="strip-header">
+          <span class="strip-title">⚡ Quick Speak</span>
+        </div>
+        <div class="quick-buttons" id="quickButtons">
+          <!-- filled by JS -->
+        </div>
+      </div>
+
+    </div><!-- /cam-bottom-strip -->
+  </div><!-- /cam-column -->
+
+
+  <!-- ══════════════════════════════════════════════════════
+       RIGHT COLUMN — Speech & Controls
+  ══════════════════════════════════════════════════════ -->
+  <div class="speech-column">
+
+    <div class="col-label">
+      <span class="col-label-icon">🎙</span>
+      <span class="col-label-text">Speech → Text &nbsp;<em>Interviewer</em></span>
+    </div>
+
+    <!-- Live partial transcript -->
+    <div class="partial-box">
+      <div class="partial-label">LIVE</div>
+      <div class="partial-line" id="partialLine">Listening for speech…</div>
+    </div>
+
+    <!-- Transcript log -->
+    <div class="section-header">
+      <span class="section-title">Transcript</span>
+      <span class="badge-count" id="transcriptCount">0</span>
+    </div>
+    <div class="transcript-log" id="transcriptLog">
+      <p class="log-empty">No speech detected yet.<br/>Speak into the microphone.</p>
+    </div>
+
+    <!-- TTS compose box -->
+    <div class="tts-section">
+      <div class="tts-title">🔊 Speak for Candidate</div>
+      <div class="tts-input-row">
+        <textarea id="ttsInput" rows="2"
+          placeholder="Type a reply… (Enter to speak)"></textarea>
+        <button class="btn btn-primary" onclick="speakCustom()">▶ Speak</button>
+      </div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="info-card">
+      <div class="info-title">ℹ️ How to use</div>
+      <ul>
+        <li><strong>Candidate</strong> shows ASL signs to the large camera.</li>
+        <li><strong>Interviewer</strong> speaks — transcript appears above.</li>
+        <li>Detected signs are <em>spoken aloud</em> automatically.</li>
+        <li>Click <strong>📋 Sign Ref</strong> for all 72 supported signs.</li>
+        <li>Good lighting &amp; plain background = better accuracy.</li>
+      </ul>
+    </div>
+
+  </div><!-- /speech-column -->
+
+</div><!-- /app-body -->
+
+
+<!-- ─── Sign Reference Modal ──────────────────────────────────────────────── -->
+<div class="modal-overlay" id="refModal" onclick="closeRef(event)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>📋 All 72 Supported Signs</h2>
+      <button class="modal-close" onclick="closeRef()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="ref-section">
+        <h3>🔤 ASL Alphabet (A–Z)</h3>
+        <div class="ref-grid alpha-grid" id="alphaGrid"></div>
+      </div>
+      <div class="ref-section">
+        <h3>🔢 Numbers (0–9)</h3>
+        <div class="ref-grid num-grid" id="numGrid"></div>
+      </div>
+      <div class="ref-section">
+        <h3>💬 Interview &amp; Conversational Signs</h3>
+        <div class="ref-grid" id="interviewGrid"></div>
+      </div>
+      <p class="ref-note">
+        ⚡ Rule-based mode works immediately. Train with
+        <code>train_model.py</code> for higher accuracy across all signs.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Toast notifications ──────────────────────────────────────────────── -->
+<div id="toastContainer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.6.1/socket.io.min.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
